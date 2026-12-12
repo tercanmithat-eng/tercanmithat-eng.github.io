@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İpucu Avı</title>
+<meta name="description" content="Karanlık odada el fenerinle beş ipucunu bul. Yanlış eşyaya dokunursan beş saniye ceza yersin.">
+<style>
+html,body{height:100%;margin:0;background:#0b1419;color:#f0e7d3;font-family:"Courier New",ui-monospace,monospace;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;top:0;left:0;right:0;z-index:3;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;justify-content:space-between;padding:8px 14px;background:rgba(11,20,25,.9);border-bottom:2px solid #b68b3f;font-weight:700;font-size:15px}
+#aranan{display:flex;align-items:center;gap:8px}
+#aranan span{font-size:26px;line-height:1}
+#aranan span.bulundu{opacity:.25}
+#uyari{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:3;background:#d6432e;color:#fff;padding:6px 12px;border-radius:4px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
+#uyari.goster{opacity:1}
+#son{position:fixed;inset:0;z-index:4;display:none;place-items:center;background:rgba(11,20,25,.92);text-align:center;padding:16px}
+#son.goster{display:grid}
+#son h1{margin:0 0 8px;font-size:clamp(28px,6vw,48px);color:#dfb869;letter-spacing:.04em}
+#son p{margin:4px 0;font-size:18px}
+#son button{margin-top:18px;font:inherit;font-weight:700;font-size:18px;padding:12px 22px;border:0;border-radius:6px;background:#dfb869;color:#1c1a15;cursor:pointer}
+#son button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="aranan"><b>Bul:</b></div>
+  <div id="sure">Süre: 0 sn</div>
+</div>
+<div id="uyari">Yanlış eşya! +5 sn</div>
+<canvas id="oda"></canvas>
+<canvas id="karanlik"></canvas>
+<div id="son">
+  <div>
+    <h1>DOSYA ÇÖZÜLDÜ</h1>
+    <p id="sonuc"></p>
+    <p id="rekor"></p>
+    <button id="yeni" type="button">Yeni vaka</button>
+  </div>
+</div>
+<script>
+(function(){
+  "use strict";
+  var HEDEF=["🔑","👣","✉️","💍","🧤","🕯️","🔍","📷"];
+  var SAHTE=["📚","☕","🎩","🌂","⏰","🍎","🎲","✂️","🎈","🔔","🎺","👓","🧦","🧸","🥄","📎"];
+  var oda=document.getElementById("oda"), kar=document.getElementById("karanlik");
+  var o=oda.getContext("2d"), k=kar.getContext("2d");
+  var esyalar=[], hedefler=[], G=0, Y=0, oran=1, fx=.5, fy=.5, basladi=0, ceza=0, bitti=false, sayac=null;
+
+  function karistir(d){for(var i=d.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=d[i];d[i]=d[j];d[j]=t;}return d;}
+
+  function yeniVaka(){
+    hedefler=karistir(HEDEF.slice()).slice(0,5);
+    var hepsi=hedefler.map(function(e){return {e:e,hedef:true,bulundu:false};})
+      .concat(karistir(SAHTE.slice()).slice(0,13).map(function(e){return {e:e,hedef:false};}));
+    var sutun=innerWidth>innerHeight?6:4, satir=Math.ceil(hepsi.length/sutun);
+    var hucre=[];for(var s=0;s<satir;s++)for(var c=0;c<sutun;c++)hucre.push([c,s]);
+    karistir(hucre);
+    esyalar=hepsi.map(function(n,i){
+      n.x=(hucre[i][0]+.5+(Math.random()-.5)*.5)/sutun;
+      n.y=(hucre[i][1]+.5+(Math.random()-.5)*.5)/satir;
+      n.aci=(Math.random()-.5)*.8;
+      return n;
+    });
+    basladi=0;ceza=0;bitti=false;fx=.5;fy=.5;
+    document.getElementById("son").classList.remove("goster");
+    var kutu=document.getElementById("aranan");kutu.innerHTML="<b>Bul:</b>";
+    hedefler.forEach(function(e){var sp=document.createElement("span");sp.textContent=e;sp.dataset.e=e;kutu.appendChild(sp);});
+    sureYaz();boyutla();
+  }
+
+  function ust(){return document.getElementById("hud").offsetHeight+8;}
+  function boyut(){return Math.max(34,Math.min(64,Math.min(G,Y)/9));}
+  function konum(n){var u=ust();return {x:n.x*G,y:u+n.y*(Y-u)};}
+
+  function boyutla(){
+    oran=Math.min(2,window.devicePixelRatio||1);G=innerWidth;Y=innerHeight;
+    [oda,kar].forEach(function(c){c.width=G*oran;c.height=Y*oran;});
+    o.setTransform(oran,0,0,oran,0,0);k.setTransform(oran,0,0,oran,0,0);
+    odaCiz();karanlikCiz();
+  }
+
+  function odaCiz(){
+    var g=o.createLinearGradient(0,0,0,Y);g.addColorStop(0,"#5b4630");g.addColorStop(1,"#3b2c1d");
+    o.fillStyle=g;o.fillRect(0,0,G,Y);
+    o.strokeStyle="rgba(0,0,0,.25)";o.lineWidth=2;
+    for(var y=ust();y<Y;y+=56){o.beginPath();o.moveTo(0,y);o.lineTo(G,y);o.stroke();}
+    for(var x=0,i=0;x<G;x+=140,i++){for(var yy=ust()+(i%2?0:56);yy<Y;yy+=112){o.beginPath();o.moveTo(x,yy);o.lineTo(x,yy+56);o.stroke();}}
+    var b=boyut();o.textAlign="center";o.textBaseline="middle";
+    esyalar.forEach(function(n){
+      var p=konum(n);o.save();o.translate(p.x,p.y);o.rotate(n.aci);
+      if(n.bulundu){o.globalAlpha=.3;}
+      o.font=b+"px serif";o.fillText(n.e,0,0);o.restore();
+      if(n.bulundu){o.strokeStyle="#d6432e";o.lineWidth=4;o.beginPath();o.arc(p.x,p.y,b*.7,0,Math.PI*2);o.stroke();}
+    });
+  }
+
+  function karanlikCiz(){
+    k.globalCompositeOperation="source-over";k.clearRect(0,0,G,Y);
+    k.fillStyle="rgba(4,8,10,.992)";k.fillRect(0,0,G,Y);
+    var r=Math.max(90,Math.min(G,Y)*.2),x=fx*G,y=fy*Y;
+    var g=k.createRadialGradient(x,y,r*.25,x,y,r);g.addColorStop(0,"rgba(0,0,0,1)");g.addColorStop(1,"rgba(0,0,0,0)");
+    k.globalCompositeOperation="destination-out";k.fillStyle=g;k.beginPath();k.arc(x,y,r,0,Math.PI*2);k.fill();
+  }
+
+  function gecen(){return basladi?Math.floor((Date.now()-basladi)/1000)+ceza:0;}
+  function sureYaz(){document.getElementById("sure").textContent="Süre: "+gecen()+" sn";}
+  function basla(){if(!basladi&&!bitti){basladi=Date.now();clearInterval(sayac);sayac=setInterval(sureYaz,250);}}
+
+  function isik(e){fx=e.clientX/G;fy=e.clientY/Y;karanlikCiz();}
+
+  kar.addEventListener("pointermove",function(e){if(bitti)return;basla();isik(e);});
+  kar.addEventListener("pointerdown",function(e){
+    if(bitti)return;basla();isik(e);
+    var b=boyut(),en=null,enM=b*.75;
+    esyalar.forEach(function(n){var p=konum(n),m=Math.hypot(p.x-e.clientX,p.y-e.clientY);if(m<enM&&!n.bulundu){enM=m;en=n;}});
+    if(!en)return;
+    if(en.hedef){
+      en.bulundu=true;
+      var sp=document.querySelector('#aranan span[data-e="'+en.e+'"]');if(sp)sp.classList.add("bulundu");
+      odaCiz();
+      if(esyalar.every(function(n){return !n.hedef||n.bulundu;}))bitir();
+    }else{
+      ceza+=5;sureYaz();
+      var u=document.getElementById("uyari");u.classList.add("goster");setTimeout(function(){u.classList.remove("goster");},900);
+    }
+  });
+
+  function bitir(){
+    bitti=true;clearInterval(sayac);var s=gecen();sureYaz();
+    document.getElementById("sonuc").textContent="Beş ipucunu "+s+" saniyede buldun.";
+    var en=null;try{en=Number(localStorage.getItem("ipucu-avi-rekor"))||null;if(!en||s<en){localStorage.setItem("ipucu-avi-rekor",String(s));en=s;}}catch(e){}
+    document.getElementById("rekor").textContent=en?"En iyi süren: "+en+" sn":"";
+    k.globalCompositeOperation="source-over";k.clearRect(0,0,G,Y);
+    document.getElementById("son").classList.add("goster");
+  }
+
+  document.getElementById("yeni").addEventListener("click",yeniVaka);
+  addEventListener("resize",boyutla);
+  yeniVaka();
+})();
+</script>
+</body>
+</html>
