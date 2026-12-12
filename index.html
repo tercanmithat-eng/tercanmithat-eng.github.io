@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dedektif NTT</title>
+<meta name="description" content="Dedektif NTT oyun bürosu: her oyun bir dosya. Aç, oyna, vakayı çöz.">
+<meta name="github-depo" content="">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Saira+Stencil+One&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Plan: gece yarısı dedektif masası. Koyu petrol zemin, manila dosyalar, kırmızı kaşe.
+     Şablon harfli başlık, daktilo gövde. Tek cesur fikir: imleci izleyen el feneri. Tek tema (gece). */
+  --gece:#0e1b22; --masa:#16303b; --manila:#dfb869; --manila-koyu:#b68b3f; --kagit:#f0e7d3;
+  --murekkep:#1c1a15; --kase:#d6432e; --tebesir:#a9bcc1; --fener:#ffdf9a;
+  --baslik:"Saira Stencil One","Impact","Arial Black",sans-serif;
+  --govde:"Courier Prime","Courier New",ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{background:var(--gece)}
+body{margin:0;background:var(--gece);color:var(--kagit);font:400 17px/1.5 var(--govde)}
+[hidden]{display:none!important}
+.sayfa{max-width:1120px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+:focus-visible{outline:3px solid var(--fener);outline-offset:3px}
+html.oyunda{overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.giris{position:relative;overflow:hidden;--mx:76%;--my:42%;border-bottom:2px solid var(--manila-koyu)}
+.giris::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.4;
+  background:repeating-radial-gradient(ellipse at 76% 44%,transparent 0 9px,rgba(240,231,211,.55) 9px 10.5px);
+  -webkit-mask-image:radial-gradient(circle 240px at var(--mx) var(--my),#000 0,transparent 100%);
+  mask-image:radial-gradient(circle 240px at var(--mx) var(--my),#000 0,transparent 100%)}
+.giris::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle 300px at var(--mx) var(--my),rgba(255,223,154,.2),transparent 70%)}
+.giris .sayfa{position:relative;z-index:1;padding-top:20px;padding-bottom:clamp(24px,4vw,44px)}
+.ust{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;min-height:44px}
+.etiket{font-weight:700;font-size:14px;letter-spacing:.18em;color:var(--manila)}
+h1{margin:clamp(20px,5vw,48px) 0 0;font:400 clamp(46px,11.5vw,132px)/.92 var(--baslik);letter-spacing:.01em;color:var(--kagit)}
+h1 .ntt{display:inline-block;color:var(--kase);border:.07em solid var(--kase);border-radius:.07em;padding:.04em .16em 0;margin-left:.1em;transform:rotate(-5deg)}
+.slogan{max-width:44ch;margin:18px 0 0;color:var(--tebesir);font-size:clamp(17px,2.2vw,20px)}
+.btn{display:inline-flex;align-items:center;gap:8px;font:700 16px/1 var(--govde);padding:12px 18px;border:0;border-radius:6px;cursor:pointer;text-decoration:none;background:var(--manila);color:var(--murekkep);transition:background .15s,transform .15s}
+.btn:hover{background:var(--fener)}
+.btn:active{transform:translateY(1px)}
+</style>
+<header class="giris" id="giris">
+  <div class="sayfa">
+    <div class="ust">
+      <span class="etiket">OYUN BÜROSU</span>
+    </div>
+    <h1>DEDEKTİF<span class="ntt">NTT</span></h1>
+    <p class="slogan">Her oyun bir dosya. Dosyayı aç, oyna, vakayı çöz. Arşivde <b id="sayi">1</b> dosya var.</p>
+  </div>
+</header>
+
+<style>
+.arsiv{padding-top:clamp(28px,5vw,48px);padding-bottom:56px}
+.arsiv-bas{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline;justify-content:space-between;margin-bottom:44px}
+h2{margin:0;font:400 clamp(24px,3.4vw,32px)/1.1 var(--baslik);letter-spacing:.03em;text-wrap:balance}
+.durum{margin:0;color:var(--tebesir);font-size:15px}
+.liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:52px 26px}
+.dosya{position:relative;display:flex;flex-direction:column;gap:12px;min-width:0;background:var(--manila);color:var(--murekkep);border-radius:0 10px 10px 10px;padding:16px;box-shadow:0 8px 0 -3px var(--manila-koyu),0 18px 30px rgba(0,0,0,.35)}
+.sekme{position:absolute;left:0;bottom:100%;height:28px;display:flex;align-items:center;padding:0 14px;background:var(--manila);border-radius:8px 8px 0 0;font-weight:700;font-size:13px;letter-spacing:.12em;white-space:nowrap}
+.foto{position:relative;aspect-ratio:16/10;border:6px solid var(--kagit);background:var(--masa);transform:rotate(-1.2deg);box-shadow:0 3px 8px rgba(0,0,0,.3);overflow:hidden;display:grid;place-items:center}
+.dosya:nth-child(even) .foto{transform:rotate(1deg)}
+.foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.foto .iz{position:absolute;inset:0;background:repeating-radial-gradient(ellipse at var(--px,30%) var(--py,60%),transparent 0 7px,rgba(240,231,211,.17) 7px 8.5px)}
+.foto .harf{position:relative;font:400 64px/1 var(--baslik);color:var(--fener)}
+.kase{position:absolute;top:8px;right:8px;z-index:1;font:400 15px/1 var(--baslik);letter-spacing:.08em;color:var(--kase);border:3px solid var(--kase);border-radius:4px;padding:5px 8px 3px;background:rgba(240,231,211,.92);transform:rotate(7deg)}
+.dosya h3{margin:4px 0 0;font:700 21px/1.2 var(--govde);overflow-wrap:anywhere}
+.dosya p{margin:0;font-size:15.5px;overflow-wrap:anywhere}
+.dosya .tarih{font-size:13px;opacity:.75}
+.alt{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:auto;padding-top:6px}
+.oyna{background:var(--murekkep);color:var(--kagit)}
+.oyna:hover{background:var(--kase);color:#fff}
+.dosya .oyna:focus-visible,.dosya .ince:focus-visible{outline-color:var(--murekkep)}
+.ince{font:700 14px/1 var(--govde);background:none;border:0;padding:6px 2px;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.ince:hover{color:var(--kase)}
+.dip{margin-top:56px;padding-top:18px;border-top:1px solid rgba(169,188,193,.25);color:var(--tebesir);font-size:14px;display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+.dip .ince{color:var(--tebesir);padding:0}
+</style>
+<main class="sayfa arsiv" id="dosyalar">
+  <div class="arsiv-bas">
+    <h2>DOSYA ARŞİVİ</h2>
+    <p class="durum" id="durum" role="status">Arşiv açılıyor…</p>
+  </div>
+  <div class="liste" id="liste">
+    <article class="dosya">
+      <span class="sekme">DOSYA</span>
+      <div class="foto"><span class="kase">ÖRNEK</span><span class="iz"></span><span class="harf">İ</span></div>
+      <h3>İpucu Avı</h3>
+      <p>Karanlık odada el fenerinle beş ipucunu bul. Yanlış eşyaya dokunursan beş saniye ceza yersin.</p>
+      <div class="alt"><a class="btn oyna" href="#oyun-ipucu-avi">Oyna ▸</a></div>
+    </article>
+  </div>
+  <footer class="dip">
+    <span>Dedektif NTT · Oyun Bürosu</span>
+    <a class="ince" id="yukle-baglanti" target="_blank" rel="noopener" hidden>Oyun yükle (büro girişi)</a>
+  </footer>
+</main>
+
+<style>
+.oynatici{position:fixed;inset:0;z-index:20;display:grid;grid-template-rows:auto minmax(0,1fr);background:#000}
+.cubuk{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px clamp(10px,2vw,18px);background:var(--gece);border-bottom:2px solid var(--manila-koyu)}
+.cubuk .ad{flex:1 1 140px;min-width:0;margin:0;font:400 20px/1.1 var(--baslik);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cubuk .btn{padding:9px 13px;font-size:14px}
+.cubuk .geri{background:none;color:var(--kagit);border:2px solid var(--tebesir)}
+.cubuk .geri:hover{border-color:var(--fener);color:var(--fener)}
+.sahne{position:relative;min-height:0;display:grid;place-items:center;background:#000}
+.sahne iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+.sahne-not{margin:0;padding:16px;color:var(--tebesir);text-align:center}
+</style>
+<section class="oynatici" id="oynatici" hidden aria-label="Oyun">
+  <div class="cubuk">
+    <a class="btn geri" href="#arsiv">◂ Arşiv</a>
+    <p class="ad" id="oyun-ust-ad"></p>
+    <button class="btn" id="bastan" type="button">Baştan başlat</button>
+    <button class="btn" id="tam-ekran" type="button">Tam ekran</button>
+  </div>
+  <div class="sahne" id="sahne"></div>
+</section>
+
+<script>
+(function(){
+"use strict";
+var $=function(s){return document.querySelector(s);};
+function el(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;}
+var KLASOR="oyunlar/",ORNEK="ipucu-avi.html",ONBELLEK="dedektif-ntt-arsiv";
+var TR={"ç":"c","ğ":"g","ı":"i","ö":"o","ş":"s","ü":"u","â":"a","î":"i","û":"u"};
+var sahip=null,depo=null,oyunlar=[],durum="bekliyor",acik=null;
+
+/* Sitenin durduğu GitHub deposu adresten bulunur: kullanici.github.io/depo/ */
+(function(){
+  var meta=document.querySelector('meta[name="github-depo"]'),d=meta&&meta.content.trim();
+  if(d&&/^[\w.-]+\/[\w.-]+$/.test(d)){sahip=d.split("/")[0];depo=d.split("/")[1];return;}
+  var m=/^([a-z0-9-]+)\.github\.io$/i.exec(location.hostname);
+  if(!m)return;
+  sahip=m[1];
+  var ilk=location.pathname.split("/").filter(Boolean)[0];
+  depo=(ilk&&!/\.html?$/i.test(ilk))?ilk:sahip+".github.io";
+})();
+
+function kimlik(ad){
+  var s=ad.replace(/\.html?$/i,"").toLocaleLowerCase("tr").replace(/[çğıöşüâîû]/g,function(c){return TR[c];}).replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+  return s||"dosya";
+}
+function guzelAd(ad){var s=ad.replace(/\.html?$/i,"").replace(/[-_]+/g," ").trim();return s.charAt(0).toLocaleUpperCase("tr")+s.slice(1);}
+function ozet(s){var h=0,i;for(i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h;}
+function coz(s){
+  return s.replace(/&#(\d+);/g,function(_,n){return String.fromCharCode(Number(n));})
+    .replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&");
+}
+
+/* ---------- Arşiv ---------- */
+function kur(adlar){
+  var resim={},eski={},kullanilan={};
+  adlar.forEach(function(a){var m=/^(.*)\.(png|jpe?g|webp|gif)$/i.exec(a);if(m)resim[m[1].toLowerCase()]=a;});
+  oyunlar.forEach(function(g){eski[g.dosya]=g;});
+  return adlar.filter(function(a){return /\.html?$/i.test(a);}).map(function(a){
+    var k=kimlik(a),e=eski[a];
+    while(kullanilan[k])k+="-2";
+    kullanilan[k]=true;
+    return {id:k,dosya:a,title:e?e.title:guzelAd(a),desc:e?e.desc:"",kapak:resim[a.replace(/\.html?$/i,"").toLowerCase()]||null,okundu:false};
+  });
+}
+function sirala(){oyunlar.sort(function(a,b){return a.title.localeCompare(b.title,"tr");});}
+
+function ayrintiOku(g){
+  if(g.okundu)return Promise.resolve();
+  return fetch(KLASOR+encodeURIComponent(g.dosya),{headers:{Range:"bytes=0-8191"}}).then(function(y){
+    if(!y.ok)throw new Error("okunamadi");
+    return y.text();
+  }).then(function(t){
+    t=t.slice(0,8192);
+    var b=/<title[^>]*>([^<]{1,80})/i.exec(t);
+    var a=/<meta[^>]+name=["']description["'][^>]*content="([^"]{1,220})"/i.exec(t);
+    if(b&&b[1].trim())g.title=coz(b[1].trim());
+    if(a)g.desc=coz(a[1].trim());
+    g.okundu=true;
+  }).catch(function(){});
+}
+function ayrintilar(){
+  return Promise.all(oyunlar.map(ayrintiOku)).then(function(){
+    sirala();ciz();
+    try{localStorage.setItem(ONBELLEK,JSON.stringify({oyunlar:oyunlar.map(function(g){return {id:g.id,dosya:g.dosya,title:g.title,desc:g.desc,kapak:g.kapak};})}));}catch(e){}
+  });
+}
+
+function kart(g){
+  var a=el("article","dosya");
+  a.appendChild(el("span","sekme","DOSYA Nº "+(100+ozet(g.dosya)%900)));
+  var foto=el("div","foto");
+  if(g.dosya===ORNEK)foto.appendChild(el("span","kase","ÖRNEK"));
+  var iz=el("span","iz"),h=ozet(g.title);
+  iz.style.setProperty("--px",(15+h%70)+"%");iz.style.setProperty("--py",(20+(h>>>7)%60)+"%");
+  foto.appendChild(iz);
+  foto.appendChild(el("span","harf",(g.title.trim().charAt(0)||"?").toLocaleUpperCase("tr")));
+  if(g.kapak){
+    var img=el("img");img.alt="";img.loading="lazy";img.src=KLASOR+encodeURIComponent(g.kapak);
+    img.addEventListener("error",function(){img.remove();});
+    foto.appendChild(img);
+  }
+  a.appendChild(foto);
+  a.appendChild(el("h3",null,g.title));
+  if(g.desc)a.appendChild(el("p",null,g.desc));
+  var alt=el("div","alt"),oyna=el("a","btn oyna","Oyna ▸");
+  oyna.href="#oyun-"+g.id;alt.appendChild(oyna);a.appendChild(alt);
+  return a;
+}
+
+function ciz(){
+  var liste=$("#liste");liste.textContent="";
+  oyunlar.forEach(function(g){liste.appendChild(kart(g));});
+  $("#sayi").textContent=String(oyunlar.length);
+  var t="";
+  if(durum==="bekliyor")t="Arşiv açılıyor…";
+  else if(!oyunlar.length)t="Arşivde henüz dosya yok.";
+  $("#durum").textContent=t;
+}
+
+/* ---------- Oynatıcı ---------- */
+function oyunuAc(g){
+  acik=g;
+  $("#oynatici").hidden=false;
+  document.documentElement.classList.add("oyunda");
+  $("#oyun-ust-ad").textContent=g.title;
+  var sahne=$("#sahne");sahne.textContent="";
+  var cerceve=document.createElement("iframe");
+  cerceve.title=g.title;cerceve.setAttribute("allow","fullscreen; gamepad");
+  cerceve.addEventListener("load",function(){try{cerceve.focus();}catch(e){}});
+  cerceve.src=KLASOR+encodeURIComponent(g.dosya);
+  sahne.appendChild(cerceve);
+}
+function oynaticiKapat(){
+  if(!acik&&$("#oynatici").hidden)return;
+  acik=null;
+  if(document.fullscreenElement&&document.exitFullscreen){try{document.exitFullscreen().catch(function(){});}catch(e){}}
+  $("#sahne").textContent="";
+  $("#oynatici").hidden=true;
+  document.documentElement.classList.remove("oyunda");
+}
+function yonlendir(){
+  var m=/^#oyun-([a-z0-9-]+)$/.exec(location.hash);
+  if(!m){oynaticiKapat();return;}
+  var g=oyunlar.filter(function(x){return x.id===m[1];})[0];
+  if(g){if(!acik||acik.dosya!==g.dosya)oyunuAc(g);else $("#oyun-ust-ad").textContent=g.title;return;}
+  if(acik)return;
+  $("#oynatici").hidden=false;
+  document.documentElement.classList.add("oyunda");
+  $("#oyun-ust-ad").textContent="";
+  var sahne=$("#sahne");sahne.textContent="";
+  sahne.appendChild(el("p","sahne-not",durum==="bekliyor"?"Dosya aranıyor…":"Bu dosya arşivde yok. Silinmiş ya da adı değişmiş olabilir."));
+}
+$("#bastan").addEventListener("click",function(){if(acik)oyunuAc(acik);});
+$("#tam-ekran").addEventListener("click",function(){
+  var o=$("#oynatici");
+  try{
+    if(document.fullscreenElement){document.exitFullscreen().catch(function(){});}
+    else if(o.requestFullscreen){o.requestFullscreen().catch(function(){});}
+  }catch(e){}
+});
+window.addEventListener("hashchange",yonlendir);
+
+/* ---------- El feneri ---------- */
+var giris=$("#giris");
+giris.addEventListener("pointermove",function(e){
+  var r=giris.getBoundingClientRect();
+  giris.style.setProperty("--mx",((e.clientX-r.left)/r.width*100).toFixed(1)+"%");
+  giris.style.setProperty("--my",((e.clientY-r.top)/r.height*100).toFixed(1)+"%");
+});
+
+/* ---------- Başlangıç ---------- */
+var kayit=null;
+try{kayit=JSON.parse(localStorage.getItem(ONBELLEK)||"null");}catch(e){}
+if(kayit&&Array.isArray(kayit.oyunlar)){
+  oyunlar=kayit.oyunlar.filter(function(g){return g&&typeof g.id==="string"&&typeof g.dosya==="string"&&typeof g.title==="string";})
+    .map(function(g){return {id:g.id,dosya:g.dosya,title:g.title,desc:typeof g.desc==="string"?g.desc:"",kapak:typeof g.kapak==="string"?g.kapak:null,okundu:false};});
+}
+if(!oyunlar.length){
+  oyunlar=kur([ORNEK]);oyunlar[0].title="İpucu Avı";
+  oyunlar[0].desc="Karanlık odada el fenerinle beş ipucunu bul. Yanlış eşyaya dokunursan beş saniye ceza yersin.";
+}
+ciz();yonlendir();
+
+if(sahip){
+  var bag=$("#yukle-baglanti");
+  bag.href="https://github.com/"+sahip+"/"+depo+"/upload/main/oyunlar";bag.hidden=false;
+  fetch("https://api.github.com/repos/"+sahip+"/"+depo+"/contents/oyunlar",{headers:{Accept:"application/vnd.github+json"}}).then(function(y){
+    if(y.status===404)return [];
+    if(!y.ok)throw new Error("liste");
+    return y.json();
+  }).then(function(liste){
+    if(!Array.isArray(liste))throw new Error("liste");
+    oyunlar=kur(liste.filter(function(d){return d&&d.type==="file"&&typeof d.name==="string";}).map(function(d){return d.name;}));
+    durum="tamam";sirala();ciz();yonlendir();
+    return ayrintilar();
+  }).catch(function(){
+    durum="tamam";ciz();yonlendir();
+    return ayrintilar();
+  }).then(yonlendir);
+}else{
+  durum="tamam";ciz();ayrintilar().then(yonlendir);
+}
+})();
+</script>
+</body>
+</html>
