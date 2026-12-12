@@ -1,0 +1,8 @@
+DEDEKTIF NTT - OYUN KLASORU
+
+Bu klasore yukledigin her .html oyunu sitede kendiliginden listelenir.
+
+1. Oyun tek bir .html dosyasi olmali.
+2. Kapak resmi istersen ayni adla bir resim yukle: uzay.html + uzay.png
+3. Oyunun adi, dosyanin icindeki title satirindan alinir.
+4. Yukledikten 1-2 dakika sonra sitede gorunur.
